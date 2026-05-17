@@ -56,24 +56,26 @@ export default function Home() {
     <div className="flex-1 flex flex-col bg-glow">
       {/* Header */}
       <header className="relative z-10 border-b" style={{borderColor: "var(--header-border)"}}>
-        <div className="max-w-xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+        <div className="max-w-xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 transition-transform duration-300 hover:scale-105">
               <FileText className="w-[18px] h-[18px] text-white" />
             </div>
             <div>
-              <span className="font-semibold text-[17px] tracking-tight" style={{color: "var(--text-primary)"}}>
-                PDFPress
-              </span>
-              <span className="text-[10px] text-indigo-400/60 ml-2 align-middle font-medium">
-                纯浏览器处理
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-[17px] tracking-tight" style={{color: "var(--text-primary)"}}>
+                  PDFPress
+                </span>
+                <span className="px-2 py-0.5 text-[9px] font-medium rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/15 leading-none">
+                  纯浏览器
+                </span>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-[11px]" style={{color: "var(--text-tertiary)"}}>
+          <div className="flex items-center gap-2">
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1.5 rounded-lg" style={{color: "var(--text-tertiary)", background: "var(--card-bg)", border: "1px solid var(--glass-border)"}}>
               <Lock className="w-3 h-3" />
-              <span>不上传</span>
+              <span>不上传服务器</span>
             </div>
             <button
               onClick={toggleTheme}
@@ -86,7 +88,7 @@ export default function Home() {
         </div>
       </header>
 
-      <main className="relative z-10 flex-1 flex items-start justify-center px-4 py-8">
+      <main className="relative z-10 flex-1 flex items-start justify-center px-4 sm:px-6 py-8 sm:py-12">
         <div className="w-full max-w-lg">
           {/* Tool tabs */}
           <div className="tool-tabs mb-8">
@@ -96,20 +98,25 @@ export default function Home() {
               { id: "split" as Tool, icon: Scissors, label: "拆分" },
               { id: "image" as Tool, icon: Image, label: "转PDF" },
               { id: "pdftoimage" as Tool, icon: ImageDown, label: "转图片" },
-            ].map((t) => (
-              <button
-                key={t.id}
-                className={`tool-tab ${tool === t.id ? "active" : ""}`}
-                onClick={() => setTool(t.id)}
-              >
-                <t.icon />
-                {t.label}
-              </button>
-            ))}
+            ].map((t) => {
+              const isActive = tool === t.id;
+              return (
+                <button
+                  key={t.id}
+                  className={`tool-tab ${isActive ? "active" : ""}`}
+                  onClick={() => setTool(t.id)}
+                >
+                  <t.icon />
+                  <span className={isActive ? "" : "hidden sm:inline"}>{t.label}</span>
+                  {!isActive && <span className="sm:hidden">{t.label}</span>}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="glass-card p-8 sm:p-10 relative">
-            <div className="absolute inset-0 rounded-[1rem] pointer-events-none bg-gradient-to-b from-indigo-500/[0.02] to-transparent" />
+          {/* Animated tool area */}
+          <div key={tool} className="glass-card p-8 sm:p-10 relative animate-fade-up">
+            <div className="absolute inset-0 rounded-[1.25rem] pointer-events-none bg-gradient-to-b from-indigo-500/[0.02] to-transparent" />
             <div className="relative z-10">
               {tool === "compress" && <CompressTool />}
               {tool === "merge" && <MergeTool />}
@@ -122,25 +129,33 @@ export default function Home() {
           {/* Features */}
           <div className="mt-6 grid grid-cols-3 gap-3">
             {[
-              { icon: Lock, label: "本地处理", desc: "文件不上传" },
-              { icon: Zap, label: "快速处理", desc: "秒级完成" },
-              { icon: Sparkles, label: "无水印", desc: "无任何限制" },
-            ].map((feat) => (
-              <div key={feat.label} className="feature-card group">
-                <feat.icon className="feature-icon" />
-                <p className="text-xs font-medium transition-colors group-hover:opacity-80" style={{color: "var(--text-secondary)"}}>
+              { icon: Lock, label: "本地处理", desc: "文件不上传", gradient: "from-indigo-500/10 via-transparent" },
+              { icon: Zap, label: "快速处理", desc: "秒级完成", gradient: "from-amber-500/10 via-transparent" },
+              { icon: Sparkles, label: "无水印", desc: "无任何限制", gradient: "from-emerald-500/10 via-transparent" },
+            ].map((feat, idx) => (
+              <div key={feat.label} className="feature-card group" style={{animationDelay: `${idx * 80}ms`}}>
+                <div className={`absolute inset-0 rounded-[1rem] pointer-events-none bg-gradient-to-b ${feat.gradient} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
+                <feat.icon className="feature-icon relative" />
+                <p className="text-xs font-medium relative" style={{color: "var(--text-secondary)"}}>
                   {feat.label}
                 </p>
-                <p className="text-[10px] mt-0.5" style={{color: "var(--text-tertiary)"}}>
+                <p className="text-[10px] mt-0.5 relative" style={{color: "var(--text-tertiary)"}}>
                   {feat.desc}
                 </p>
               </div>
             ))}
           </div>
 
-          <p className="text-center text-[11px] mt-8" style={{color: "var(--text-muted)"}}>
-            基于 pdf-lib 构建 · 纯浏览器端处理 · 你的文件安全无忧
-          </p>
+          {/* Footer */}
+          <div className="text-center mt-10 animate-fade-in">
+            <div className="inline-flex items-center gap-2.5 text-[11px] px-4 py-2 rounded-full" style={{background: "var(--card-bg)", border: "1px solid var(--glass-border)", color: "var(--text-tertiary)"}}>
+              <span>基于 pdf-lib 构建</span>
+              <span className="w-px h-3" style={{background: "var(--divider)"}} />
+              <span>纯浏览器端处理</span>
+              <span className="w-px h-3" style={{background: "var(--divider)"}} />
+              <span>文件安全无忧</span>
+            </div>
+          </div>
         </div>
       </main>
     </div>
