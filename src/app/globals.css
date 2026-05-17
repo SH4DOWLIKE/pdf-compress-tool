@@ -4,8 +4,8 @@
    PDFPress — Design System
    ═══════════════════════════════════════ */
 
+/* ── Dark theme (default) ── */
 :root {
-  /* Brand — 紫蓝渐变感，偏科技工具 */
   --brand-50: #eef2ff;
   --brand-100: #e0e7ff;
   --brand-200: #c7d2fe;
@@ -14,30 +14,24 @@
   --brand-500: #6366f1;
   --brand-600: #4f46e5;
   --brand-700: #4338ca;
-
-  /* Accent — 青蓝色点缀 */
   --accent-400: #22d3ee;
   --accent-500: #06b6d4;
 
-  /* Background layers — 有深度的暗色 */
   --bg-base: #060612;
   --bg-surface: #0a0a1a;
   --bg-elevated: #10102a;
   --bg-hover: rgba(99, 102, 241, 0.08);
   --bg-active: rgba(99, 102, 241, 0.14);
 
-  /* Glass */
   --glass-bg: rgba(10, 10, 26, 0.6);
   --glass-border: rgba(255, 255, 255, 0.06);
   --glass-border-hover: rgba(99, 102, 241, 0.3);
 
-  /* Text hierarchy */
   --text-primary: #e8e8f0;
   --text-secondary: rgba(232, 232, 240, 0.55);
   --text-tertiary: rgba(232, 232, 240, 0.28);
   --text-muted: rgba(232, 232, 240, 0.10);
 
-  /* Semantic */
   --success: #34d399;
   --success-bg: rgba(52, 211, 153, 0.10);
   --success-border: rgba(52, 211, 153, 0.25);
@@ -45,13 +39,52 @@
   --error-bg: rgba(248, 113, 113, 0.10);
   --error-border: rgba(248, 113, 113, 0.25);
 
-  /* Typography scale */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-lg: 1.125rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
+  --glow-primary: rgba(99, 102, 241, 0.12);
+  --glow-accent: rgba(6, 182, 212, 0.06);
+  --divider: rgba(255, 255, 255, 0.06);
+  --step-bg-pending: rgba(255, 255, 255, 0.04);
+  --step-border-pending: rgba(255, 255, 255, 0.06);
+  --card-bg: rgba(255, 255, 255, 0.015);
+  --card-hover-bg: rgba(99, 102, 241, 0.08);
+  --header-border: rgba(255, 255, 255, 0.04);
+  --btn-disabled-bg: rgba(255, 255, 255, 0.06);
+}
+
+/* ── Light theme ── */
+[data-theme="light"] {
+  --bg-base: #f8f9ff;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eef0ff;
+  --bg-hover: rgba(99, 102, 241, 0.06);
+  --bg-active: rgba(99, 102, 241, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.75);
+  --glass-border: rgba(99, 102, 241, 0.10);
+  --glass-border-hover: rgba(99, 102, 241, 0.25);
+
+  --text-primary: #1a1a2e;
+  --text-secondary: rgba(26, 26, 46, 0.55);
+  --text-tertiary: rgba(26, 26, 46, 0.28);
+  --text-muted: rgba(26, 26, 46, 0.10);
+
+  --success: #059669;
+  --success-bg: rgba(5, 150, 105, 0.08);
+  --success-border: rgba(5, 150, 105, 0.20);
+  --error: #dc2626;
+  --error-bg: rgba(220, 38, 38, 0.08);
+  --error-border: rgba(220, 38, 38, 0.20);
+
+  --glow-primary: rgba(99, 102, 241, 0.06);
+  --glow-accent: rgba(6, 182, 212, 0.04);
+  --divider: rgba(99, 102, 241, 0.08);
+  --step-bg-pending: rgba(99, 102, 241, 0.04);
+  --step-border-pending: rgba(99, 102, 241, 0.10);
+  --card-bg: rgba(99, 102, 241, 0.03);
+  --card-hover-bg: rgba(99, 102, 241, 0.06);
+  --header-border: rgba(99, 102, 241, 0.08);
+  --btn-disabled-bg: rgba(99, 102, 241, 0.06);
+  --drop-zone-border: rgba(99, 102, 241, 0.20);
+  --drop-zone-bg: rgba(99, 102, 241, 0.02);
 }
 
 @theme inline {
@@ -69,15 +102,39 @@ body {
   background: var(--bg-base);
   color: var(--text-primary);
   font-family: var(--font-sans), system-ui, sans-serif;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+/* ═══════════════════════════════════════
+   Theme toggle
+   ═══════════════════════════════════════ */
+
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color: var(--text-secondary);
+}
+
+.theme-toggle:hover {
+  border-color: var(--glass-border-hover);
+  background: var(--bg-hover);
+  color: var(--brand-400);
+  transform: translateY(-1px);
 }
 
 /* ═══════════════════════════════════════
    Background gradient glow
    ═══════════════════════════════════════ */
-
-.bg-glow {
-  position: relative;
-}
 
 .bg-glow::before {
   content: "";
@@ -86,8 +143,9 @@ body {
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.12) 0%, transparent 70%),
-    radial-gradient(ellipse 50% 50% at 80% 80%, rgba(6, 182, 212, 0.06) 0%, transparent 60%);
+    radial-gradient(ellipse 80% 50% at 50% -20%, var(--glow-primary) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 50% at 80% 80%, var(--glow-accent) 0%, transparent 60%);
+  transition: background 0.5s ease;
 }
 
 /* ═══════════════════════════════════════
@@ -101,12 +159,12 @@ body {
   border-radius: 1rem;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
 }
 
 .glass-card:hover {
   border-color: var(--glass-border-hover);
-  box-shadow: 0 0 40px rgba(99, 102, 241, 0.06);
+  box-shadow: 0 0 40px var(--glow-primary);
 }
 
 /* ═══════════════════════════════════════
@@ -116,9 +174,9 @@ body {
 .drop-zone {
   position: relative;
   transition: all 0.25s ease;
-  border: 2px dashed rgba(99, 102, 241, 0.25);
+  border: 2px dashed var(--drop-zone-border, rgba(99, 102, 241, 0.25));
   border-radius: 1rem;
-  background: rgba(99, 102, 241, 0.02);
+  background: var(--drop-zone-bg, rgba(99, 102, 241, 0.02));
   overflow: hidden;
 }
 
@@ -190,9 +248,9 @@ body {
 }
 
 .step-dot.pending {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--step-bg-pending);
   color: var(--text-tertiary);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--step-border-pending);
 }
 
 .step-line {
@@ -201,7 +259,7 @@ body {
   background: linear-gradient(
     90deg,
     rgba(99, 102, 241, 0.3) 0%,
-    rgba(255, 255, 255, 0.06) 100%
+    var(--divider) 100%
   );
   transition: background 0.5s ease;
 }
@@ -230,12 +288,12 @@ body {
 
 .quality-card.default {
   border-color: var(--glass-border);
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--card-bg);
 }
 
 .quality-card.default:hover {
-  border-color: rgba(255, 255, 255, 0.12);
-  background: var(--bg-hover);
+  border-color: rgba(99, 102, 241, 0.3);
+  background: var(--card-hover-bg);
   transform: translateY(-1px);
 }
 
@@ -293,7 +351,7 @@ body {
 .btn-primary:disabled {
   opacity: 0.4;
   cursor: not-allowed;
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--btn-disabled-bg);
   color: var(--text-tertiary);
 }
 
@@ -319,16 +377,16 @@ body {
   text-align: center;
   padding: 1rem 0.75rem;
   border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.015);
+  background: var(--card-bg);
   border: 1px solid var(--glass-border);
   transition: all 0.3s ease;
 }
 
 .feature-card:hover {
-  background: var(--bg-hover);
+  background: var(--card-hover-bg);
   border-color: rgba(99, 102, 241, 0.2);
   transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.06);
+  box-shadow: 0 8px 24px var(--glow-primary);
 }
 
 .feature-card:hover .feature-icon {
@@ -354,7 +412,7 @@ body {
   gap: 0.75rem;
   padding: 0.75rem;
   border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--card-bg);
   border: 1px solid var(--glass-border);
 }
 
@@ -370,7 +428,7 @@ body {
 }
 
 .size-card.original {
-  background: rgba(255, 255, 255, 0.02);
+  background: var(--card-bg);
   border-color: var(--glass-border);
 }
 
@@ -384,14 +442,8 @@ body {
    ═══════════════════════════════════════ */
 
 @keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 @keyframes pulse-glow {

@@ -1,15 +1,16 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import {
   Upload, FileText, Download, CheckCircle2,
   AlertCircle, Loader2, Lock, Zap, Sparkles,
-  ChevronRight, RotateCcw
+  ChevronRight, RotateCcw, Moon, Sun
 } from "lucide-react";
 import { compressPdf, formatBytes, compressionRatio, type CompressResult } from "@/lib/pdf";
 
 type Quality = "high" | "medium" | "low";
 type Step = "upload" | "compress" | "done";
+type Theme = "dark" | "light";
 
 const qualityLabels: Record<Quality, { label: string; desc: string; icon: string }> = {
   high: { label: "高质量", desc: "轻微压缩，保留原质量", icon: "✦" },
@@ -28,6 +29,23 @@ export default function Home() {
   const [result, setResult] = useState<CompressResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [theme, setTheme] = useState<Theme>("dark");
+
+  // Initialize theme from localStorage
+  useEffect(() => {
+    const saved = localStorage.getItem("pdfpress-theme") as Theme | null;
+    if (saved) {
+      setTheme(saved);
+      document.documentElement.setAttribute("data-theme", saved);
+    }
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("pdfpress-theme", next);
+  }, [theme]);
 
   const handleFile = useCallback((file: File) => {
     setError(null);
@@ -63,7 +81,6 @@ export default function Home() {
       const arrayBuffer = await file.arrayBuffer();
       const r = await compressPdf(arrayBuffer, quality);
       setResult(r);
-      // Small delay for animation
       await new Promise(r => setTimeout(r, 400));
       setStep("done");
     } catch (err) {
@@ -101,14 +118,14 @@ export default function Home() {
   return (
     <div className="flex-1 flex flex-col bg-glow">
       {/* Header */}
-      <header className="relative z-10 border-b border-white/[0.04]">
+      <header className="relative z-10 border-b" style={{borderColor: "var(--header-border)"}}>
         <div className="max-w-xl mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
               <FileText className="w-[18px] h-[18px] text-white" />
             </div>
             <div>
-              <span className="font-semibold text-[17px] tracking-tight text-white/90">
+              <span className="font-semibold text-[17px] tracking-tight" style={{color: "var(--text-primary)"}}>
                 PDFPress
               </span>
               <span className="text-[10px] text-indigo-400/60 ml-2 align-middle font-medium">
@@ -116,9 +133,22 @@ export default function Home() {
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 text-[11px] text-white/30">
-            <Lock className="w-3 h-3" />
-            <span>不上传服务器</span>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-[11px]" style={{color: "var(--text-tertiary)"}}>
+              <Lock className="w-3 h-3" />
+              <span>不上传</span>
+            </div>
+            <button
+              onClick={toggleTheme}
+              className="theme-toggle"
+              aria-label="切换主题"
+            >
+              {theme === "dark" ? (
+                <Sun className="w-4 h-4" />
+              ) : (
+                <Moon className="w-4 h-4" />
+              )}
+            </button>
           </div>
         </div>
       </header>
@@ -146,9 +176,12 @@ export default function Home() {
                   )}
                 </div>
                 <span
-                  className={`text-[11px] ${
-                    step === s ? "text-white/50" : "text-white/15"
-                  } ml-1 hidden sm:inline`}
+                  className={`text-[11px] ml-1 hidden sm:inline ${
+                    step === s ? "" : ""
+                  }`}
+                  style={{
+                    color: step === s ? "var(--text-secondary)" : "var(--text-tertiary)"
+                  }}
                 >
                   {s === "upload" ? "选择" : s === "compress" ? "压缩" : "下载"}
                 </span>
@@ -165,7 +198,6 @@ export default function Home() {
 
           {/* Card */}
           <div className="glass-card p-8 sm:p-10 relative">
-            {/* Subtle inner glow */}
             <div className="absolute inset-0 rounded-[1rem] pointer-events-none bg-gradient-to-b from-indigo-500/[0.02] to-transparent" />
 
             {/* Upload */}
@@ -194,18 +226,18 @@ export default function Home() {
                     <Upload className="w-7 h-7 text-indigo-400" />
                   </div>
                   <div>
-                    <p className="text-base font-medium text-white/75">
+                    <p className="text-base font-medium" style={{color: "var(--text-primary)"}}>
                       拖拽 PDF 到此处
                     </p>
-                    <p className="text-sm text-white/30 mt-1.5">
+                    <p className="text-sm mt-1.5" style={{color: "var(--text-secondary)"}}>
                       或点击选择文件
                     </p>
                   </div>
-                  <div className="flex items-center gap-3 text-[11px] text-white/15">
+                  <div className="flex items-center gap-3 text-[11px]" style={{color: "var(--text-tertiary)"}}>
                     <span>不限文件大小</span>
-                    <span className="w-px h-3 bg-white/[0.06]" />
+                    <span className="w-px h-3" style={{background: "var(--divider)"}} />
                     <span>浏览器端处理</span>
-                    <span className="w-px h-3 bg-white/[0.06]" />
+                    <span className="w-px h-3" style={{background: "var(--divider)"}} />
                     <span>安全无上传</span>
                   </div>
                 </div>
@@ -215,16 +247,15 @@ export default function Home() {
             {/* Compress settings */}
             {step === "compress" && file && (
               <div className="space-y-6 animate-fade-up relative z-10">
-                {/* File info */}
                 <div className="file-info">
                   <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-indigo-500/15 to-indigo-600/5 flex items-center justify-center shrink-0 ring-1 ring-indigo-500/10">
                     <FileText className="w-5 h-5 text-indigo-400" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium text-white/80 truncate">
+                    <p className="text-sm font-medium truncate" style={{color: "var(--text-primary)"}}>
                       {file.name}
                     </p>
-                    <p className="text-xs text-white/30 mt-0.5">
+                    <p className="text-xs mt-0.5" style={{color: "var(--text-secondary)"}}>
                       {formatBytes(file.size)}
                     </p>
                   </div>
@@ -237,9 +268,8 @@ export default function Home() {
                   </button>
                 </div>
 
-                {/* Quality selector */}
                 <div>
-                  <label className="text-xs text-white/40 mb-3 block font-medium tracking-wide uppercase">
+                  <label className="text-xs mb-3 block font-medium tracking-wide uppercase" style={{color: "var(--text-tertiary)"}}>
                     压缩质量
                   </label>
                   <div className="flex gap-2">
@@ -252,10 +282,10 @@ export default function Home() {
                         }`}
                       >
                         <span className="text-sm">{qualityLabels[q].icon}</span>
-                        <p className="text-sm font-medium text-white/80 mt-1">
+                        <p className="text-sm font-medium mt-1" style={{color: "var(--text-primary)"}}>
                           {qualityLabels[q].label}
                         </p>
-                        <p className="text-[11px] text-white/30 mt-0.5 leading-snug">
+                        <p className="text-[11px] mt-0.5 leading-snug" style={{color: "var(--text-secondary)"}}>
                           {qualityLabels[q].desc}
                         </p>
                       </button>
@@ -263,15 +293,13 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Error */}
                 {error && (
-                  <div className="flex items-center gap-2.5 p-3 rounded-xl bg-red-500/8 border border-red-500/15 text-sm text-red-400">
+                  <div className="flex items-center gap-2.5 p-3 rounded-xl text-sm" style={{background: "var(--error-bg)", border: "1px solid var(--error-border)", color: "var(--error)"}}>
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{error}</span>
                   </div>
                 )}
 
-                {/* Primary action */}
                 <button
                   onClick={handleCompress}
                   disabled={isProcessing}
@@ -296,55 +324,51 @@ export default function Home() {
             {/* Done */}
             {step === "done" && result && file && (
               <div className="space-y-6 animate-fade-up relative z-10">
-                {/* Success header */}
                 <div className="text-center">
                   <div className="w-16 h-16 rounded-full bg-gradient-to-br from-green-500/15 to-emerald-500/5 flex items-center justify-center mx-auto mb-4 ring-1 ring-green-500/15 animate-pulse-glow">
                     <CheckCircle2 className="w-8 h-8 text-green-400 animate-check" />
                   </div>
-                  <h2 className="text-xl font-semibold text-white/85">
+                  <h2 className="text-xl font-semibold" style={{color: "var(--text-primary)"}}>
                     压缩完成！
                   </h2>
-                  <p className="text-sm text-white/30 mt-1.5">
+                  <p className="text-sm mt-1.5" style={{color: "var(--text-secondary)"}}>
                     你的文件已经准备好下载
                   </p>
                 </div>
 
-                {/* Size comparison */}
                 <div className="flex gap-3">
                   <div className="size-card original">
-                    <p className="text-[11px] text-white/25 mb-1.5 uppercase tracking-wide">
+                    <p className="text-[11px] mb-1.5 uppercase tracking-wide" style={{color: "var(--text-tertiary)"}}>
                       压缩前
                     </p>
-                    <p className="text-xl font-semibold text-white/60">
+                    <p className="text-xl font-semibold" style={{color: "var(--text-secondary)"}}>
                       {formatBytes(result.originalSize)}
                     </p>
                   </div>
-                  <div className="flex items-center justify-center text-white/15 shrink-0">
+                  <div className="flex items-center justify-center shrink-0" style={{color: "var(--text-tertiary)"}}>
                     <ChevronRight className="w-5 h-5" />
                   </div>
                   <div className="size-card compressed">
-                    <p className="text-[11px] text-green-300/50 mb-1.5 uppercase tracking-wide">
+                    <p className="text-[11px] mb-1.5 uppercase tracking-wide" style={{color: "var(--success)"}}>
                       压缩后
                     </p>
-                    <p className="text-xl font-semibold text-green-400">
+                    <p className="text-xl font-semibold" style={{color: "var(--success)"}}>
                       {formatBytes(result.compressedSize)}
                     </p>
                   </div>
                 </div>
 
-                {/* Compression ratio */}
                 <div className="flex items-center justify-center gap-3">
-                  <span className="inline-flex items-center gap-1.5 text-sm text-green-400/80">
+                  <span className="inline-flex items-center gap-1.5 text-sm" style={{color: theme === "dark" ? "rgba(52,211,153,0.8)" : "rgba(5,150,105,0.9)"}}>
                     <Zap className="w-4 h-4" />
                     减少了 {compressionRatio(result.originalSize, result.compressedSize)}%
                   </span>
-                  <span className="w-px h-4 bg-white/[0.06]" />
-                  <span className="text-xs text-white/20">
+                  <span className="w-px h-4" style={{background: "var(--divider)"}} />
+                  <span className="text-xs" style={{color: "var(--text-tertiary)"}}>
                     {file.name}
                   </span>
                 </div>
 
-                {/* Download */}
                 <button
                   onClick={handleDownload}
                   className="btn-primary group"
@@ -353,10 +377,12 @@ export default function Home() {
                   下载压缩后的 PDF
                 </button>
 
-                {/* Reset */}
                 <button
                   onClick={handleReset}
-                  className="w-full py-2 text-xs text-white/20 hover:text-white/40 transition-colors flex items-center justify-center gap-1"
+                  className="w-full py-2 text-xs flex items-center justify-center gap-1 transition-colors"
+                  style={{color: "var(--text-tertiary)"}}
+                  onMouseEnter={e => e.currentTarget.style.color = "var(--text-secondary)"}
+                  onMouseLeave={e => e.currentTarget.style.color = "var(--text-tertiary)"}
                 >
                   <RotateCcw className="w-3 h-3" />
                   压缩另一个文件
@@ -374,10 +400,10 @@ export default function Home() {
             ].map((feat) => (
               <div key={feat.label} className="feature-card group">
                 <feat.icon className="feature-icon" />
-                <p className="text-xs font-medium text-white/55 group-hover:text-white/70 transition-colors">
+                <p className="text-xs font-medium transition-colors group-hover:opacity-80" style={{color: "var(--text-secondary)"}}>
                   {feat.label}
                 </p>
-                <p className="text-[10px] text-white/15 mt-0.5">
+                <p className="text-[10px] mt-0.5" style={{color: "var(--text-tertiary)"}}>
                   {feat.desc}
                 </p>
               </div>
@@ -385,7 +411,7 @@ export default function Home() {
           </div>
 
           {/* Footer */}
-          <p className="text-center text-[11px] text-white/8 mt-8">
+          <p className="text-center text-[11px] mt-8" style={{color: "var(--text-muted)"}}>
             基于 pdf-lib 构建 · 纯浏览器端处理 · 你的文件安全无忧
           </p>
         </div>
