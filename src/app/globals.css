@@ -482,3 +482,197 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(99, 102, 241, 0.4);
 }
+
+/* ═══════════════════════════════════════
+   Tool tabs
+   ═══════════════════════════════════════ */
+
+.tool-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 14px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.tool-tab {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: none;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: transparent;
+  color: var(--text-tertiary);
+}
+
+.tool-tab:hover {
+  color: var(--text-secondary);
+  background: var(--card-hover-bg);
+}
+
+.tool-tab.active {
+  background: var(--brand-500);
+  color: white;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+}
+
+.tool-tab svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ═══════════════════════════════════════
+   File list (merge)
+   ═══════════════════════════════════════ */
+
+.file-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.file-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--card-bg);
+  border: 1px solid var(--glass-border);
+  cursor: grab;
+  transition: all 0.2s ease;
+}
+
+.file-list-item:hover {
+  border-color: rgba(99, 102, 241, 0.2);
+  background: var(--card-hover-bg);
+}
+
+.file-list-item.dragging {
+  opacity: 0.5;
+  border-color: var(--brand-400);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.15);
+}
+
+.file-list-item .drag-handle {
+  cursor: grab;
+  color: var(--text-tertiary);
+  transition: color 0.2s;
+  flex-shrink: 0;
+}
+
+.file-list-item:hover .drag-handle {
+  color: var(--text-secondary);
+}
+
+.file-list-item .remove-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-tertiary);
+  padding: 4px;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.file-list-item .remove-btn:hover {
+  color: var(--error);
+  background: var(--error-bg);
+}
+
+/* ═══════════════════════════════════════
+   Split page selector
+   ═══════════════════════════════════════ */
+
+.page-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: 6px;
+}
+
+.page-cell {
+  aspect-ratio: 3 / 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 11px;
+  gap: 4px;
+}
+
+.page-cell:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+  background: var(--card-hover-bg);
+}
+
+.page-cell.selected {
+  border-color: var(--brand-400);
+  background: rgba(99, 102, 241, 0.08);
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.1);
+}
+
+.page-cell .page-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--brand-400);
+}
+
+.page-cell .page-num {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.mode-selector {
+  display: flex;
+  gap: 8px;
+}
+
+.mode-btn {
+  flex: 1;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--glass-border);
+  background: var(--card-bg);
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn:hover {
+  border-color: rgba(99, 102, 241, 0.2);
+  background: var(--card-hover-bg);
+}
+
+.mode-btn.active {
+  border-color: rgba(99, 102, 241, 0.5);
+  background: rgba(99, 102, 241, 0.08);
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.06);
+}
+
+.mode-btn .mode-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.mode-btn .mode-desc {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
