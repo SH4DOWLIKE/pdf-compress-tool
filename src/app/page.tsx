@@ -5,13 +5,16 @@ import {
   Upload, FileText, Download, CheckCircle2,
   AlertCircle, Loader2, Lock, Zap, Sparkles,
   ChevronRight, RotateCcw, Moon, Sun, Scissors,
-  Combine, GripVertical, X, Layers, File
+  Combine, GripVertical, X, File, Image, ImageDown,
+  ArrowUp, ArrowDown
 } from "lucide-react";
 import { compressPdf, formatBytes, compressionRatio, type CompressResult } from "@/lib/pdf";
 import { mergePdfs, type MergeResult } from "@/lib/pdf-merge";
 import { splitPdf, type SplitResult } from "@/lib/pdf-split";
+import { imagesToPdf, type ImageToPdfResult } from "@/lib/pdf-image";
+import { pdfToImages, cleanupImageUrls, type PdfToImageResult } from "@/lib/pdf-to-image";
 
-type Tool = "compress" | "merge" | "split";
+type Tool = "compress" | "merge" | "split" | "image" | "pdftoimage";
 type Theme = "dark" | "light";
 
 // ── Shared helpers ──
@@ -91,6 +94,8 @@ export default function Home() {
               { id: "compress" as Tool, icon: Zap, label: "压缩" },
               { id: "merge" as Tool, icon: Combine, label: "合并" },
               { id: "split" as Tool, icon: Scissors, label: "拆分" },
+              { id: "image" as Tool, icon: Image, label: "转PDF" },
+              { id: "pdftoimage" as Tool, icon: ImageDown, label: "转图片" },
             ].map((t) => (
               <button
                 key={t.id}
@@ -109,6 +114,8 @@ export default function Home() {
               {tool === "compress" && <CompressTool />}
               {tool === "merge" && <MergeTool />}
               {tool === "split" && <SplitTool />}
+              {tool === "image" && <ImageToPdfTool />}
+              {tool === "pdftoimage" && <PdfToImageTool />}
             </div>
           </div>
 
@@ -571,6 +578,272 @@ function SplitTool() {
         loadingLabel="正在拆分..."
         icon={Scissors}
       />
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// Image to PDF Tool
+// ═══════════════════════════════════════════
+
+function ImageToPdfTool() {
+  const [images, setImages] = useState<{ file: File; data: ArrayBuffer; preview: string }[]>([]);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [result, setResult] = useState<ImageToPdfResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const addImages = useCallback(async (files: FileList | File[]) => {
+    setError(null);
+    const valid = Array.from(files).filter(f => f.type.startsWith("image/") && f.type !== "image/webp");
+    if (valid.length === 0) { setError("请选择 PNG 或 JPEG 图片"); return; }
+    const loaded = await Promise.all(
+      valid.map(async (f) => ({
+        file: f,
+        data: await f.arrayBuffer(),
+        preview: URL.createObjectURL(f),
+      }))
+    );
+    setImages(prev => [...prev, ...loaded]);
+  }, []);
+
+  const removeImage = useCallback((index: number) => {
+    setImages(prev => {
+      URL.revokeObjectURL(prev[index].preview);
+      return prev.filter((_, i) => i !== index);
+    });
+  }, []);
+
+  const moveImage = useCallback((from: number, to: number) => {
+    setImages(prev => {
+      const next = [...prev];
+      const [m] = next.splice(from, 1);
+      next.splice(to, 0, m);
+      return next;
+    });
+  }, []);
+
+  const handleConvert = useCallback(async () => {
+    if (images.length === 0) return;
+    setIsProcessing(true); setError(null);
+    try {
+      const r = await imagesToPdf(images.map(img => ({
+        data: img.data,
+        name: img.file.name,
+        type: img.file.type,
+      })));
+      setResult(r);
+    } catch (err) {
+      setError("转换失败：" + (err instanceof Error ? err.message : "未知错误"));
+    } finally { setIsProcessing(false); }
+  }, [images]);
+
+  const handleDownload = useCallback(() => {
+    if (!result) return;
+    downloadBlob(result.pdf, "images_combined.pdf");
+  }, [result]);
+
+  if (result) return (
+    <div className="space-y-6 animate-fade-up">
+      <SuccessHeader ratio={100} label="转换完成！" />
+      <div className="text-center">
+        <p className="text-sm" style={{color: "var(--text-secondary)"}}>
+          共 {result.imageCount} 张图片 · {result.pageCount} 页
+        </p>
+        <p className="text-xs mt-1" style={{color: "var(--text-tertiary)"}}>
+          {formatBytes(result.pdf.length)}
+        </p>
+      </div>
+      <PrimaryButton onClick={handleDownload} label="下载 PDF" icon={Download} />
+      <button onClick={() => { setResult(null); setImages([]); }}
+        className="w-full py-2 text-xs flex items-center justify-center gap-1 transition-colors"
+        style={{color: "var(--text-tertiary)"}}
+        onMouseEnter={e => e.currentTarget.style.color = "var(--text-secondary)"}
+        onMouseLeave={e => e.currentTarget.style.color = "var(--text-tertiary)"}>
+        <RotateCcw className="w-3 h-3" />继续添加图片
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 relative z-10">
+      <div className="drop-zone p-8 text-center cursor-pointer"
+        onClick={() => inputRef.current?.click()}
+        onDragOver={e => e.preventDefault()}
+        onDrop={e => { e.preventDefault(); if (e.dataTransfer.files.length) addImages(e.dataTransfer.files); }}>
+        <input ref={inputRef} type="file" accept="image/png,image/jpeg" multiple className="hidden"
+          onChange={e => { if (e.target.files) addImages(e.target.files); }} />
+        <div className="flex flex-col items-center gap-3 relative z-10">
+          <Image className="w-7 h-7 text-indigo-400" />
+          <div>
+            <p className="text-sm font-medium" style={{color: "var(--text-primary)"}}>选择图片转 PDF</p>
+            <p className="text-xs mt-1" style={{color: "var(--text-secondary)"}}>支持 PNG / JPEG，拖拽或点击添加</p>
+          </div>
+        </div>
+      </div>
+
+      {images.length > 0 && (
+        <div className="file-list">
+          {images.map((img, i) => (
+            <div key={`${img.file.name}-${i}`} className="file-list-item" style={{cursor: "default"}}>
+              <img src={img.preview} alt="" className="w-8 h-8 rounded object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-medium truncate" style={{color: "var(--text-primary)"}}>{img.file.name}</p>
+                <p className="text-[10px]" style={{color: "var(--text-tertiary)"}}>{formatBytes(img.file.size)}</p>
+              </div>
+              {i > 0 && <button className="text-[10px] btn-ghost" onClick={() => moveImage(i, i - 1)}><ArrowUp className="w-3 h-3" /></button>}
+              {i < images.length - 1 && <button className="text-[10px] btn-ghost" onClick={() => moveImage(i, i + 1)}><ArrowDown className="w-3 h-3" /></button>}
+              <button className="remove-btn" onClick={() => removeImage(i)}><X className="w-3.5 h-3.5" /></button>
+            </div>
+          ))}
+          <p className="text-[10px] text-center pt-1" style={{color: "var(--text-tertiary)"}}>
+            {images.length} 张图片 · 可调整顺序
+          </p>
+        </div>
+      )}
+
+      {error && <ErrorBox message={error} />}
+      {images.length > 0 && (
+        <PrimaryButton onClick={handleConvert} loading={isProcessing}
+          label={`转换 ${images.length} 张图片为 PDF`} loadingLabel="正在转换..." icon={FileText} />
+      )}
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════
+// PDF to Image Tool
+// ═══════════════════════════════════════════
+
+function PdfToImageTool() {
+  const [file, setFile] = useState<File | null>(null);
+  const [format, setFormat] = useState<"png" | "jpeg">("png");
+  const [scale, setScale] = useState(2);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [results, setResults] = useState<PdfToImageResult[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const dragRef = useRef(false);
+
+  const loadFile = useCallback((f: File) => {
+    setError(null);
+    if (f.type !== "application/pdf") { setError("请选择 PDF 文件"); return; }
+    setFile(f);
+    setResults(null);
+  }, []);
+
+  const handleConvert = useCallback(async () => {
+    if (!file) return;
+    setIsProcessing(true); setError(null);
+    try {
+      const buf = await file.arrayBuffer();
+      const imgs = await pdfToImages(buf, format, scale);
+      setResults(imgs);
+    } catch (err) {
+      setError("转换失败：" + (err instanceof Error ? err.message : "未知错误"));
+    } finally { setIsProcessing(false); }
+  }, [file, format, scale]);
+
+  const downloadImage = useCallback((r: PdfToImageResult) => {
+    const a = document.createElement("a");
+    a.href = r.url;
+    a.download = r.name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  }, []);
+
+  const downloadAll = useCallback(() => {
+    if (!results) return;
+    results.forEach(r => downloadImage(r));
+  }, [results, downloadImage]);
+
+  if (results) return (
+    <div className="space-y-6 animate-fade-up">
+      <div className="text-center">
+        <div className="w-14 h-14 rounded-full bg-gradient-to-br from-green-500/15 to-emerald-500/5 flex items-center justify-center mx-auto mb-3 ring-1 ring-green-500/15">
+          <CheckCircle2 className="w-7 h-7 text-green-400" />
+        </div>
+        <h2 className="text-lg font-semibold" style={{color: "var(--text-primary)"}}>转换完成！</h2>
+        <p className="text-xs mt-1" style={{color: "var(--text-secondary)"}}>共 {results.length} 页</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {results.map(r => (
+          <div key={r.pageNumber} className="file-list-item" style={{flexDirection: "column", cursor: "default", padding: "8px"}}>
+            <img src={r.url} alt={`Page ${r.pageNumber}`}
+              className="w-full rounded border" style={{borderColor: "var(--glass-border)", aspectRatio: "3/4", objectFit: "cover"}} />
+            <div className="flex items-center justify-between w-full mt-1">
+              <span className="text-[10px]" style={{color: "var(--text-tertiary)"}}>第 {r.pageNumber} 页</span>
+              <button onClick={() => downloadImage(r)}
+                className="btn-ghost flex items-center gap-1 text-[11px]">
+                <Download className="w-3 h-3" />下载
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        <button onClick={downloadAll} className="flex-1 btn-primary group">
+          <Download className="w-4 h-4" />全部下载
+        </button>
+        <button onClick={() => { cleanupImageUrls(results); setResults(null); setFile(null); }}
+          className="flex-1 py-3 rounded-xl font-medium text-xs"
+          style={{background: "var(--card-bg)", border: "1px solid var(--glass-border)", color: "var(--text-secondary)"}}>
+          转换另一个
+        </button>
+      </div>
+    </div>
+  );
+
+  if (!file) return (
+    <UploadView
+      isDragging={false}
+      onDragOver={e => { e.preventDefault(); dragRef.current = true; }}
+      onDragLeave={() => { dragRef.current = false; }}
+      onDrop={e => { e.preventDefault(); if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); }}
+      onClick={() => inputRef.current?.click()}
+    >
+      <input ref={inputRef} type="file" accept="application/pdf" className="hidden"
+        onChange={e => { if (e.target.files?.[0]) loadFile(e.target.files[0]); }} />
+    </UploadView>
+  );
+
+  return (
+    <div className="space-y-6 animate-fade-up">
+      <FileInfoBar name={file.name} size={file.size} onReset={() => { setFile(null); setResults(null); }} />
+
+      <div>
+        <label className="text-xs mb-3 block font-medium tracking-wide uppercase" style={{color: "var(--text-tertiary)"}}>输出格式</label>
+        <div className="mode-selector">
+          <button className={`mode-btn ${format === "png" ? "active" : ""}`} onClick={() => setFormat("png")}>
+            <p className="mode-label">PNG</p>
+            <p className="mode-desc">无损，文件较大</p>
+          </button>
+          <button className={`mode-btn ${format === "jpeg" ? "active" : ""}`} onClick={() => setFormat("jpeg")}>
+            <p className="mode-label">JPEG</p>
+            <p className="mode-desc">有损，文件较小</p>
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label className="text-xs mb-3 block font-medium tracking-wide uppercase" style={{color: "var(--text-tertiary)"}}>
+          画质：{scale}x ({scale * 72} DPI)
+        </label>
+        <input type="range" min="1" max="3" step="0.5" value={scale}
+          onChange={e => setScale(parseFloat(e.target.value))}
+          className="w-full"
+          style={{accentColor: "var(--brand-500)"}} />
+        <div className="flex justify-between text-[10px] mt-1" style={{color: "var(--text-tertiary)"}}>
+          <span>普通 (72 DPI)</span>
+          <span>高清 (144 DPI)</span>
+          <span>超清 (216 DPI)</span>
+        </div>
+      </div>
+
+      {error && <ErrorBox message={error} />}
+      <PrimaryButton onClick={handleConvert} loading={isProcessing}
+        label="转换为图片" loadingLabel="正在转换..." icon={ImageDown} />
     </div>
   );
 }
